@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Тайный Санта — жеребьёвка номеров</title>
+<style>
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;padding:0}
+  body{
+    font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;
+    background:radial-gradient(circle at 50% 0%,#2c3b34 0%,#1b2320 55%,#141a18 100%);
+    color:#f3efe9;min-height:100vh;display:flex;align-items:center;justify-content:center;
+    padding:20px 16px 28px;
+  }
+  .wrap{width:100%;max-width:430px}
+  .card{background:#fdfbf7;color:#241f1b;border-radius:22px;padding:26px 22px 18px;box-shadow:0 18px 50px rgba(0,0,0,.45)}
+  .kicker{font-size:11px;letter-spacing:2.2px;text-transform:uppercase;color:#b0392e;font-weight:800;text-align:center}
+  h1{font-size:24px;line-height:1.2;margin:8px 0 8px;text-align:center;font-weight:800;letter-spacing:-.3px}
+  .sub{margin:0 0 20px;text-align:center;font-size:13.5px;line-height:1.5;color:#6b635c}
+  .q{text-align:center;font-size:15px;font-weight:700;margin:0 0 14px;color:#241f1b}
+  .pad{display:grid;gap:10px}
+  .pad button{
+    aspect-ratio:1/1;border:none;border-radius:14px;background:#efe8df;color:#241f1b;
+    font-size:22px;font-weight:800;font-family:inherit;cursor:pointer;
+    transition:transform .07s ease,background .12s ease;display:flex;align-items:center;justify-content:center;
+  }
+  .pad button:active{transform:scale(.94);background:#e3d9cc}
+  @media (hover:hover){.pad button:hover{background:#e8dfd2}}
+  .tools{margin-top:16px;display:flex;justify-content:center;gap:18px;font-size:12px;color:#a9a199}
+  .link{background:none;border:none;font:inherit;font-size:12px;color:#a9a199;text-decoration:underline;cursor:pointer;padding:4px}
+  .hint{margin:12px 0 0;font-size:11px;line-height:1.5;color:#ada59d;text-align:center}
+  .panel{display:none;margin-top:16px;border-top:1px solid #ece4d9;padding-top:16px}
+  .panel.on{display:block}
+  .panel h3{font-size:13px;margin:0 0 8px;font-weight:800;color:#3a332d}
+  .field{display:flex;gap:8px;margin-bottom:12px}
+  .field input{flex:1;min-width:0;font:inherit;font-size:12.5px;padding:9px 10px;border:1px solid #ddd3c7;border-radius:9px;background:#fff;color:#241f1b}
+  .field button{border:none;border-radius:9px;background:#241f1b;color:#fff;font:inherit;font-size:12px;font-weight:700;padding:0 12px;cursor:pointer;white-space:nowrap}
+  .field button:active{transform:scale(.97)}
+  .note{font-size:11px;line-height:1.5;color:#a9a199;margin:0 0 6px}
+  .overlay{position:fixed;inset:0;background:rgba(16,20,18,.94);display:none;align-items:center;justify-content:center;padding:18px;z-index:50}
+  .overlay.on{display:flex}
+  .modal{background:#fdfbf7;color:#241f1b;border-radius:22px;padding:28px 24px 20px;width:100%;max-width:390px;text-align:center;box-shadow:0 18px 60px rgba(0,0,0,.6)}
+  .lab{font-size:12px;letter-spacing:1.6px;text-transform:uppercase;color:#8a8178;font-weight:700}
+  .big{width:132px;height:132px;margin:16px auto 14px;border-radius:50%;background:#241f1b;color:#fff;display:flex;align-items:center;justify-content:center;font-size:58px;font-weight:800;letter-spacing:-2px}
+  .txt{font-size:14px;line-height:1.55;color:#5c554e;margin:0 0 18px}
+  .txt b{color:#3d7a4e}
+  .confirmNum{font-size:56px;font-weight:800;margin:14px 0 6px;letter-spacing:-2px}
+  .row{display:flex;gap:10px}
+  .btn{flex:1;border:none;border-radius:14px;font:inherit;font-size:15px;font-weight:800;padding:15px;cursor:pointer}
+  .btn.primary{background:#b0392e;color:#fff}
+  .btn.ghost{background:#efe8df;color:#241f1b}
+  .btn:active{transform:scale(.98)}
+  .drawinfo{margin:10px 0 0;text-align:center;font-size:11.5px;color:#8a8178;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.3px}
+  .foot{margin-top:14px;text-align:center;font-size:10.5px;line-height:1.5;color:#6d7a72}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="card">
+    <div class="kicker">жеребьёвка номеров</div>
+    <h1>🎅 Тайный Санта</h1>
+    <p class="sub">Нажмите номер, который стоит на <b>вашем</b> подарке — и получите номер подарка, который заберёте вы. Свой номер получить невозможно.</p>
+
+    <p class="q">Ваш номер на подарке:</p>
+    <div class="pad" id="pad"></div>
+
+    <div class="tools">
+      <button class="link" id="resetBtn">🔄 разыграть заново</button>
+      <button class="link" id="shareBtn">передать</button>
+      <button class="link" id="settingsBtn">участников</button>
+    </div>
+
+    <p class="drawinfo" id="drawInfo"></p>
+
+    <div class="panel" id="sharePanel">
+      <h3>Один и тот же розыгрыш на любом устройстве</h3>
+      <p class="note"><b>Код и ссылка — это одно и то же.</b> Код — часть адреса после <code>#d=</code>. Если страница открыта в браузере по адресу, который начинается с <b>https://</b>, — просто скопируйте адрес из строки браузера, это и есть готовая ссылка.</p>
+      <p class="note">Если файл открыт с диска (адрес начинается с <b>file://</b>) — ссылки нет. Тогда отправьте коллегам сам файл и код: его вставляют в поле «вставить код» ниже.</p>
+      <div class="field">
+        <input id="codeOut" readonly>
+        <button id="copyCode">копировать</button>
+      </div>
+      <div class="field" id="linkRow">
+        <input id="linkOut" readonly>
+        <button id="copyLink">ссылка</button>
+      </div>
+      <h3 style="color:#b0392e">Вставить код с другого устройства</h3>
+      <div class="field">
+        <input id="codeIn" placeholder="например 4.a.c.5.b.8..." autocomplete="off" spellcheck="false">
+        <button id="applyCode">применить</button>
+      </div>
+    </div>
+
+    <div class="panel" id="setPanel">
+      <h3>Сколько участников?</h3>
+      <div class="field">
+        <input id="nInput" type="number" min="3" max="40" value="12" inputmode="numeric">
+        <button id="applyN">новая жеребьёвка</button>
+      </div>
+      <p class="note">Смена количества участников создаёт новый код. Текущий розыгрыш при этом перестаёт действовать.</p>
+    </div>
+
+    <p class="hint">Работает без интернета, ничего не отправляется в сеть. Жеребьёвка хранится в адресе страницы — при обновлении она останется той же.</p>
+  </div>
+  <p class="foot">Перестановка без неподвижных точек: свой подарок не получит никто, повторов не будет.</p>
+</div>
+
+<div class="overlay" id="overlay">
+  <div class="modal" id="modal"></div>
+</div>
+
+<script>
+(function(){
+  var N = 12;
+  var map = null;      // map[k-1] = номер подарка, который получает владелец подарка k
+
+  var pad = document.getElementById('pad');
+  var overlay = document.getElementById('overlay');
+  var modal = document.getElementById('modal');
+  var codeOut = document.getElementById('codeOut');
+  var linkOut = document.getElementById('linkOut');
+  var linkRow = document.getElementById('linkRow');
+  var codeIn = document.getElementById('codeIn');
+  var drawInfo = document.getElementById('drawInfo');
+
+  /* ---------- случайность ---------- */
+  function randInt(max){
+    if (window.crypto && window.crypto.getRandomValues){
+      var c = new Uint32Array(1);
+      var limit = Math.floor(4294967296 / max) * max, x;
+      do { window.crypto.getRandomValues(c); x = c[0]; } while (x >= limit);
+      return x % max;
+    }
+    return Math.floor(Math.random() * max);
+  }
+  function shuffle(a){
+    for (var i = a.length - 1; i > 0; i--){ var j = randInt(i + 1), t = a[i]; a[i] = a[j]; a[j] = t; }
+    return a;
+  }
+  // равномерная случайная перестановка без неподвижных точек
+  function derangement(n){
+    var a = [], i;
+    for (i = 1; i <= n; i++) a.push(i);
+    for (var t = 0; t < 20000; t++){
+      shuffle(a);
+      var ok = true;
+      for (i = 0; i < n; i++){ if (a[i] === i + 1){ ok = false; break; } }
+      if (ok) return a.slice();
+    }
+    var s = 1 + randInt(n - 1), out = [];       // страховка
+    for (i = 0; i < n; i++) out.push(((i + s) % n) + 1);
+    return out;
+  }
+
+  /* ---------- компактный код перестановки ---------- */
+  function enc(mapArr){
+    var raw = mapArr.map(function(v){ return v.toString(36); }).join('.');
+    return btoa(raw).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  }
+  function dec(code){
+    try {
+      var s = String(code).trim().replace(/-/g, '+').replace(/_/g, '/');
+      while (s.length % 4) s += '=';
+      var raw = atob(s);
+      var arr = raw.split('.').map(function(x){ return parseInt(x, 36); });
+      if (!valid(arr)) return null;
+      return arr;
+    } catch (e){ return null; }
+  }
+  function valid(arr){
+    if (!arr || !arr.length) return false;
+    var n = arr.length, seen = {}, i;
+    for (i = 0; i < n; i++){
+      if (!(arr[i] >= 1 && arr[i] <= n)) return false;
+      if (arr[i] === i + 1) return false;      // неподвижная точка
+      if (seen[arr[i]]) return false;          // повтор
+      seen[arr[i]] = 1;
+    }
+    return true;
+  }
+
+  /* ---------- адрес страницы как носитель жеребьёвки ---------- */
+  function readHash(){
+    var h = (location.hash || '').replace(/^#/, '');
+    if (!h) return null;
+    var parts = h.split('&'), code = null;
+    for (var i = 0; i < parts.length; i++){
+      if (parts[i].indexOf('d=') === 0) code = parts[i].slice(2);
+    }
+    return code ? dec(code) : null;
+  }
+  function writeHash(){
+    var h = '#d=' + enc(map);
+    try { history.replaceState(null, '', h); } catch (e) { /* file:// и песочница — не критично */ }
+    refreshShareFields(h);
+  }
+  function refreshShareFields(h){
+    if (!h) h = '#d=' + enc(map);
+    codeOut.value = h.slice(3);
+    var c = h.slice(3);
+    drawInfo.textContent = 'жеребьёвка: ' + c.slice(0, 4) + '…' + c.slice(-4) + ' · у всех должен быть тот же код';
+    var isHttp = /^https?:$/.test(location.protocol);
+    if (isHttp){
+      linkRow.style.display = '';
+      linkOut.value = location.origin + location.pathname + h;
+    } else {
+      linkRow.style.display = 'none';
+    }
+  }
+
+  /* ---------- интерфейс ---------- */
+  function buildPad(){
+    pad.innerHTML = '';
+    pad.style.gridTemplateColumns = 'repeat(' + (N <= 12 ? 4 : 5) + ',1fr)';
+    for (var k = 1; k <= N; k++){
+      (function(k){
+        var b = document.createElement('button');
+        b.type = 'button';
+        b.textContent = k;
+        b.addEventListener('click', function(){ askConfirm(k); });
+        pad.appendChild(b);
+      })(k);
+    }
+  }
+
+  function askConfirm(k){
+    modal.innerHTML =
+      '<div class="lab">проверьте номер</div>' +
+      '<div class="confirmNum">' + k + '</div>' +
+      '<p class="txt">Это номер с <b>вашего</b> подарка? Если ошиблись — вернитесь и нажмите правильный.</p>' +
+      '<div class="row">' +
+        '<button class="btn ghost" id="backBtn">Изменить</button>' +
+        '<button class="btn primary" id="yesBtn">Да, это мой</button>' +
+      '</div>';
+    overlay.classList.add('on');
+    document.getElementById('backBtn').onclick = closeModal;
+    document.getElementById('yesBtn').onclick = function(){ reveal(k); };
+  }
+
+  function reveal(k){
+    var got = map[k - 1];
+    modal.innerHTML =
+      '<div class="lab">ваш подарок</div>' +
+      '<div class="big">' + got + '</div>' +
+      '<p class="txt">Заберите подарок <b>№' + got + '</b>.<br>' +
+        '<span style="font-size:12.5px;color:#8a8178">№' + got + ' не совпадает с вашим №' + k + ' — это гарантировано.</span></p>' +
+      '<button class="btn primary" id="okBtn" style="width:100%">Понятно, скрыть</button>';
+    overlay.classList.add('on');
+    document.getElementById('okBtn').onclick = closeModal;
+  }
+
+  function closeModal(){
+    overlay.classList.remove('on');
+    modal.innerHTML = '';
+  }
+  overlay.addEventListener('click', function(e){ if (e.target === overlay) closeModal(); });
+
+  function newDraw(){
+    map = derangement(N);
+    writeHash();
+  }
+
+  function start(arr){
+    map = arr;
+    N = arr.length;
+    document.getElementById('nInput').value = N;
+    buildPad();
+    writeHash();
+  }
+
+  /* ---------- кнопки ---------- */
+  function copy(text, btn){
+    var done = function(){
+      var old = btn.textContent;
+      btn.textContent = 'готово';
+      setTimeout(function(){ btn.textContent = old; }, 1200);
+    };
+    if (navigator.clipboard && navigator.clipboard.writeText){
+      navigator.clipboard.writeText(text).then(done, function(){ fallback(); });
+    } else { fallback(); }
+    function fallback(){
+      try {
+        var t = document.createElement('textarea');
+        t.value = text; t.style.position = 'fixed'; t.style.opacity = '0';
+        document.body.appendChild(t); t.select(); document.execCommand('copy');
+        document.body.removeChild(t); done();
+      } catch (e){ alert('Скопируйте вручную:\n\n' + text); }
+    }
+  }
+
+  document.getElementById('resetBtn').addEventListener('click', function(){
+    var ok = confirm('Создать новую жеребьёвку?\n\nВнимание: все, кто уже посмотрел свой номер, получат ДРУГОЙ номер. Делайте это только до начала игры.');
+    if (!ok) return;
+    newDraw();
+    document.getElementById('sharePanel').classList.remove('on');
+    document.getElementById('setPanel').classList.remove('on');
+    alert('Готовая новая жеребьёвка.\n\nКод: ' + enc(map) + '\n\nЕго можно скопировать в панели «передать».');
+  });
+
+  document.getElementById('shareBtn').addEventListener('click', function(){
+    document.getElementById('setPanel').classList.remove('on');
+    document.getElementById('sharePanel').classList.toggle('on');
+  });
+  document.getElementById('settingsBtn').addEventListener('click', function(){
+    document.getElementById('sharePanel').classList.remove('on');
+    document.getElementById('setPanel').classList.toggle('on');
+  });
+
+  document.getElementById('copyCode').addEventListener('click', function(){
+    copy(codeOut.value, this);
+  });
+  document.getElementById('copyLink').addEventListener('click', function(){
+    copy(linkOut.value, this);
+  });
+  document.getElementById('applyCode').addEventListener('click', function(){
+    var arr = dec(codeIn.value.trim().replace(/^.*?#d=/, ''));
+    if (!arr){ alert('Код не подошёл. Проверьте, что скопирован целиком.'); return; }
+    start(arr);
+    codeIn.value = '';
+    document.getElementById('sharePanel').classList.remove('on');
+  });
+
+  document.getElementById('applyN').addEventListener('click', function(){
+    var v = Math.floor(parseInt(document.getElementById('nInput').value, 10));
+    if (!(v >= 3)) v = 3;
+    if (v > 40) v = 40;
+    N = v;
+    document.getElementById('nInput').value = N;
+    buildPad();
+    newDraw();
+    document.getElementById('setPanel').classList.remove('on');
+  });
+
+  /* ---------- запуск ---------- */
+  var fromUrl = readHash();
+  if (fromUrl) start(fromUrl);
+  else { N = 12; newDraw(); buildPad(); }
+})();
+</script>
+</body>
+</html>
